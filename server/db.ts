@@ -49,7 +49,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     };
     const updateSet: Record<string, unknown> = {};
 
-    const textFields = ["name", "email", "loginMethod", "avatar"] as const;
+    const textFields = ["name", "email", "loginMethod", "avatar", "passwordHash", "passwordSalt"] as const;
     type TextField = (typeof textFields)[number];
 
     const assignNullable = (field: TextField) => {

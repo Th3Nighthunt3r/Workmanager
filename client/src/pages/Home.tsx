@@ -1,73 +1,109 @@
-import { getLoginUrl } from "@/const";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { toast } from "sonner";
 
 export default function Home() {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) { toast.error("Email and password are required"); return; }
+    if (mode === "register" && !name) { toast.error("Name is required"); return; }
+
+    setLoading(true);
+    try {
+      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const body = mode === "login" ? { email, password } : { name, email, password };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) { toast.error(data.error || "Something went wrong"); return; }
+      window.location.href = "/dashboard";
+    } catch {
+      toast.error("Network error — please try again");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Header */}
       <header className="border-b-4 border-foreground px-12 py-8">
         <h1 className="text-5xl font-black tracking-tighter">WORKMANAGER</h1>
         <p className="text-sm font-bold mt-2 tracking-widest text-muted-foreground">UNIFIED WORK MANAGEMENT</p>
       </header>
 
-      {/* Hero Section */}
-      <main className="flex-1 flex flex-col items-center justify-center px-12 py-24">
-        <div className="max-w-4xl w-full space-y-16">
-          {/* Main Headline */}
+      <main className="flex-1 flex items-center justify-center px-12 py-16">
+        <div className="w-full max-w-6xl grid grid-cols-2 gap-16 items-center">
+          {/* Left — pitch */}
           <div className="space-y-8">
             <h2 className="text-7xl font-black tracking-tighter leading-none">
-              TASK TRACKING
-              <br />
-              TEAM COLLABORATION
-              <br />
-              FLEXIBLE PLANNING
+              TASK TRACKING<br />TEAM CHAT<br />FLEXIBLE PLANNING
             </h2>
-            <p className="text-xl font-bold leading-relaxed text-muted-foreground max-w-2xl">
-              A brutalist work management platform that combines Jira-style task tracking, Slack-like team
-              communication, and Notion-style flexible planning in one uncompromising interface.
+            <p className="text-lg font-bold text-muted-foreground max-w-md">
+              A brutalist work management platform combining task boards, team channels, and planner pages.
             </p>
-          </div>
-
-          {/* Feature Grid */}
-          <div className="grid grid-cols-2 gap-8">
-            <div className="border-4 border-foreground p-8">
-              <h3 className="text-2xl font-black mb-3">TASK BOARD</h3>
-              <p className="text-sm font-bold text-muted-foreground">
-                Drag-and-drop cards with assignments, priorities, and status tracking
-              </p>
-            </div>
-            <div className="border-4 border-foreground p-8">
-              <h3 className="text-2xl font-black mb-3">CHANNELS</h3>
-              <p className="text-sm font-bold text-muted-foreground">
-                Real-time team communication with threaded discussions
-              </p>
-            </div>
-            <div className="border-4 border-foreground p-8">
-              <h3 className="text-2xl font-black mb-3">PLANNER</h3>
-              <p className="text-sm font-bold text-muted-foreground">
-                Rich text pages with nested sections and block organization
-              </p>
-            </div>
-            <div className="border-4 border-foreground p-8">
-              <h3 className="text-2xl font-black mb-3">ADDONS</h3>
-              <p className="text-sm font-bold text-muted-foreground">
-                Extensible plugin system for future integrations
-              </p>
+            <div className="grid grid-cols-2 gap-4">
+              {["Kanban board", "Team channels", "Planner pages", "AI task generation", "Global search", "Role management"].map((feat) => (
+                <div key={feat} className="flex items-center gap-3">
+                  <span className="w-3 h-3 border-2 border-foreground bg-foreground flex-shrink-0" />
+                  <p className="font-bold text-sm">{feat}</p>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* CTA */}
-          <div className="pt-8 border-t-4 border-foreground">
-            <a href={getLoginUrl()}>
-              <Button className="px-12 py-6 text-lg font-black tracking-wide bg-foreground text-background hover:bg-background hover:text-foreground border-4 border-foreground transition-colors">
-                GET STARTED
-              </Button>
-            </a>
+          {/* Right — auth form */}
+          <div className="border-4 border-foreground">
+            <div className="flex border-b-4 border-foreground">
+              {(["login", "register"] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setMode(m)}
+                  className={`flex-1 py-4 font-black text-sm tracking-wide transition-colors ${
+                    mode === m ? "bg-foreground text-background" : "hover:bg-muted"
+                  }`}
+                >
+                  {m === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-8 space-y-5">
+              {mode === "register" && (
+                <div>
+                  <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">FULL NAME</label>
+                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="input-brutalist" autoFocus />
+                </div>
+              )}
+              <div>
+                <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">EMAIL</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input-brutalist" autoFocus={mode === "login"} />
+              </div>
+              <div>
+                <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">PASSWORD</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="input-brutalist" />
+              </div>
+              <button type="submit" disabled={loading} className="w-full btn-brutalist py-4 text-base">
+                {loading ? "LOADING..." : mode === "login" ? "SIGN IN →" : "CREATE ACCOUNT →"}
+              </button>
+              <p className="text-xs text-muted-foreground text-center font-bold">
+                {mode === "login" ? "No account? " : "Have an account? "}
+                <button type="button" onClick={() => setMode(mode === "login" ? "register" : "login")} className="underline hover:no-underline">
+                  {mode === "login" ? "Create one" : "Sign in"}
+                </button>
+              </p>
+            </form>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="border-t-4 border-foreground px-12 py-8 text-xs font-bold text-muted-foreground tracking-widest">
         <p>© 2026 WORKMANAGER. BUILT WITH UNCOMPROMISING CLARITY.</p>
       </footer>
