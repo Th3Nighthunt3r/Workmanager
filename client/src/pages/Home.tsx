@@ -23,7 +23,7 @@ export default function Home() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) { toast.error(data.error || "Something went wrong"); return; }
+      if (!res.ok) { toast.error((data.error || "Something went wrong") + (data.cause ? " | " + data.cause : "")); return; }
       window.location.href = "/dashboard";
     } catch {
       toast.error("Network error — please try again");
