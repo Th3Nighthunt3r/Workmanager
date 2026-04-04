@@ -211,11 +211,15 @@
 
   /* Legacy aliases so existing usages still render cleanly */
   .btn-brutalist {
-    @apply btn-primary;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground
+           text-sm font-medium rounded-md shadow-sm hover:opacity-90 active:opacity-80
+           transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-brutalist-outline {
-    @apply btn-outline;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 bg-transparent text-foreground
+           text-sm font-medium rounded-md border border-border hover:bg-accent hover:text-accent-foreground
+           transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* ── Card ── */
@@ -224,7 +228,7 @@
   }
 
   .card-brutalist {
-    @apply card-surface p-6;
+    @apply bg-card text-card-foreground rounded-lg border border-border shadow-sm p-6;
   }
 
   /* ── Input ── */
@@ -235,7 +239,9 @@
   }
 
   .input-brutalist {
-    @apply input-modern;
+    @apply w-full px-3 py-2 bg-input text-foreground text-sm rounded-md border border-border
+           placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent
+           transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* ── Dividers ── */
