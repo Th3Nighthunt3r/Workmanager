@@ -24,12 +24,7 @@ let _db: ReturnType<typeof drizzle> | null = null;
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      const pool = mysql.createPool({
-        uri: process.env.DATABASE_URL,
-        ssl: false,
-        waitForConnections: true,
-        connectionLimit: 10,
-      });
+      const pool = mysql.createPool(process.env.DATABASE_URL);
       _db = drizzle(pool);
       console.log("[Database] Connected successfully");
     } catch (error) {
