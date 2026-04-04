@@ -54,7 +54,8 @@ export function registerLocalAuthRoutes(app: Express) {
       res.json({ success: true });
     } catch (err) {
       console.error("[Auth] Register failed:", err);
-      const cause = err instanceof Error && (err as any).cause ? String((err as any).cause) : undefined;
+      const e = err instanceof Error ? err : new Error(String(err));
+      const cause = [(e as any).code, (e as any).sqlMessage, (e as any).errno, e.cause ? String(e.cause) : undefined].filter(Boolean).join(" | ") || undefined;
       res.status(500).json({ error: "Registration failed: " + String(err), cause });
     }
   });
@@ -98,7 +99,8 @@ export function registerLocalAuthRoutes(app: Express) {
       res.json({ success: true });
     } catch (err) {
       console.error("[Auth] Login failed:", err);
-      const cause = err instanceof Error && (err as any).cause ? String((err as any).cause) : undefined;
+      const e = err instanceof Error ? err : new Error(String(err));
+      const cause = [(e as any).code, (e as any).sqlMessage, (e as any).errno, e.cause ? String(e.cause) : undefined].filter(Boolean).join(" | ") || undefined;
       res.status(500).json({ error: "Login failed: " + String(err), cause });
     }
   });
