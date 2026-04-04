@@ -2,205 +2,173 @@ import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { User, Bell, Puzzle, CheckCircle2, XCircle } from "lucide-react";
+
+const TABS = [
+  { id: "profile" as const,      label: "Profile",      icon: User },
+  { id: "notifications" as const,label: "Notifications", icon: Bell },
+  { id: "integrations" as const, label: "Integrations",  icon: Puzzle },
+];
 
 export default function Settings() {
   const { user } = useAuth();
   const { data: notifications = [] } = trpc.notification.list.useQuery({ limit: 20 });
   const { data: unreadNotifications = [] } = trpc.notification.unread.useQuery();
-  const markAsReadMutation = trpc.notification.markAsRead.useMutation({
-    onSuccess: () => {
-      toast.success("Marked as read");
-    },
-  });
-  const markAllReadMutation = trpc.notification.markAllRead.useMutation({
-    onSuccess: () => {
-      toast.success("All notifications marked as read");
-    },
-  });
+  const markAsReadMutation    = trpc.notification.markAsRead.useMutation({ onSuccess: () => toast.success("Marked as read") });
+  const markAllReadMutation   = trpc.notification.markAllRead.useMutation({ onSuccess: () => toast.success("All marked as read") });
 
   const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "integrations">("profile");
 
-  const tabs = [
-    { id: "profile" as const, label: "PROFILE" },
-    { id: "notifications" as const, label: "NOTIFICATIONS" },
-    { id: "integrations" as const, label: "INTEGRATIONS" },
-  ];
-
   return (
-    <div className="p-12 max-w-4xl mx-auto">
-      <h1 className="text-7xl font-black tracking-tighter mb-12">SETTINGS</h1>
-
-      {/* Tab Navigation */}
-      <div className="flex border-b-4 border-foreground mb-8">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-6 py-3 font-bold text-sm tracking-wide transition-colors border-b-4 -mb-1 ${
-              activeTab === tab.id
-                ? "border-b-foreground bg-foreground text-background"
-                : "border-b-transparent hover:bg-muted"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+    <div className="p-8 max-w-4xl mx-auto">
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <p className="text-sm text-muted-foreground mt-1">Manage your account and preferences</p>
       </div>
 
-      {/* Profile Tab */}
-      {activeTab === "profile" && (
-        <div className="space-y-8 max-w-lg">
-          <div className="border-4 border-foreground p-8 space-y-6">
-            <h2 className="text-2xl font-black">ACCOUNT INFORMATION</h2>
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground mb-1 block">NAME</label>
-                <div className="input-brutalist bg-muted cursor-not-allowed">
-                  {user?.name || "—"}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground mb-1 block">EMAIL</label>
-                <div className="input-brutalist bg-muted cursor-not-allowed">
-                  {user?.email || "—"}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground mb-1 block">ROLE</label>
-                <div className="input-brutalist bg-muted cursor-not-allowed">
-                  {user?.role?.toUpperCase() || "MEMBER"}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground mb-1 block">LOGIN METHOD</label>
-                <div className="input-brutalist bg-muted cursor-not-allowed">
-                  {user?.loginMethod?.toUpperCase() || "—"}
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Profile information is managed through your OAuth provider.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Notifications Tab */}
-      {activeTab === "notifications" && (
-        <div className="space-y-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-black">NOTIFICATIONS</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {unreadNotifications.length} unread
-              </p>
-            </div>
-            {unreadNotifications.length > 0 && (
+      <div className="flex gap-8">
+        {/* ── Sidebar Nav ── */}
+        <nav className="w-44 flex-shrink-0">
+          <div className="space-y-0.5">
+            {TABS.map(({ id, label, icon: Icon }) => (
               <button
-                onClick={() => markAllReadMutation.mutate()}
-                disabled={markAllReadMutation.isPending}
-                className="btn-brutalist-outline text-sm"
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
+                  activeTab === id
+                    ? "bg-accent text-accent-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                }`}
               >
-                MARK ALL READ
+                <Icon size={15} className={activeTab === id ? "text-primary" : ""} />
+                {label}
               </button>
-            )}
+            ))}
           </div>
+        </nav>
 
-          {notifications.length === 0 ? (
-            <div className="border-4 border-foreground p-12 text-center">
-              <p className="font-bold text-muted-foreground">No notifications yet</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className={`border-4 border-foreground p-4 ${
-                    !notif.isRead ? "bg-muted" : ""
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        {!notif.isRead && (
-                          <span className="w-2 h-2 bg-foreground rounded-full flex-shrink-0" />
-                        )}
-                        <p className="font-black text-sm">{notif.title}</p>
-                      </div>
-                      {notif.content && (
-                        <p className="text-sm text-muted-foreground">{notif.content}</p>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-2 font-bold">
-                        {new Date(notif.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    {!notif.isRead && (
-                      <button
-                        onClick={() => markAsReadMutation.mutate({ notificationId: notif.id })}
-                        className="text-xs font-bold hover:underline whitespace-nowrap"
-                      >
-                        MARK READ
-                      </button>
-                    )}
+        {/* ── Content ── */}
+        <div className="flex-1 min-w-0">
+
+          {/* Profile */}
+          {activeTab === "profile" && (
+            <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-border">
+                <h2 className="text-sm font-semibold">Account Information</h2>
+              </div>
+              <div className="p-6 space-y-5">
+                {/* Avatar */}
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xl font-semibold">
+                    {user?.name?.charAt(0).toUpperCase() || "?"}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{user?.name || "—"}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email}</p>
                   </div>
                 </div>
-              ))}
+
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  {[
+                    { label: "Name",         value: user?.name },
+                    { label: "Email",        value: user?.email },
+                    { label: "Role",         value: user?.role },
+                    { label: "Login method", value: user?.loginMethod },
+                  ].map(({ label, value }) => (
+                    <div key={label}>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">{label}</label>
+                      <p className="text-sm bg-muted/50 rounded-md px-3 py-2 capitalize">{value || "—"}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground pt-1">
+                  Profile information is managed through your OAuth provider.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Notifications */}
+          {activeTab === "notifications" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold">Notifications</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">{unreadNotifications.length} unread</p>
+                </div>
+                {unreadNotifications.length > 0 && (
+                  <button onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending} className="btn-outline text-xs py-1.5">
+                    Mark all read
+                  </button>
+                )}
+              </div>
+
+              <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
+                {notifications.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Bell className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No notifications yet</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {notifications.map((notif) => (
+                      <div key={notif.id} className={`flex items-start justify-between gap-4 px-5 py-4 ${!notif.isRead ? "bg-accent/30" : ""}`}>
+                        <div className="flex items-start gap-3 flex-1 min-w-0">
+                          {!notif.isRead && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium">{notif.title}</p>
+                            {notif.content && <p className="text-xs text-muted-foreground mt-0.5">{notif.content}</p>}
+                            <p className="text-xs text-muted-foreground mt-1">{new Date(notif.createdAt).toLocaleString()}</p>
+                          </div>
+                        </div>
+                        {!notif.isRead && (
+                          <button
+                            onClick={() => markAsReadMutation.mutate({ notificationId: notif.id })}
+                            className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap flex-shrink-0"
+                          >
+                            Mark read
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Integrations */}
+          {activeTab === "integrations" && (
+            <div className="space-y-4">
+              <h2 className="text-sm font-semibold">Integrations</h2>
+              <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden divide-y divide-border">
+                {[
+                  { name: "LLM / AI Features", desc: "Task generation and thread summarization", status: true },
+                  { name: "Email Notifications", desc: "SMTP / email service integration", status: false },
+                  { name: "File Storage", desc: "S3 / file upload integration", status: false },
+                ].map(({ name, desc, status }) => (
+                  <div key={name} className={`flex items-center justify-between px-5 py-4 ${!status ? "opacity-60" : ""}`}>
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${status ? "bg-emerald-100 dark:bg-emerald-900/30" : "bg-muted"}`}>
+                        {status
+                          ? <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          : <XCircle className="w-4 h-4 text-muted-foreground" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{name}</p>
+                        <p className="text-xs text-muted-foreground">{desc}</p>
+                      </div>
+                    </div>
+                    <span className={`badge ${status ? "badge-success" : "badge-muted"}`}>
+                      {status ? "Configured" : "Not set up"}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
-      )}
-
-      {/* Integrations Tab */}
-      {activeTab === "integrations" && (
-        <div className="space-y-8 max-w-lg">
-          <div className="border-4 border-foreground p-8 space-y-6">
-            <h2 className="text-2xl font-black">INTEGRATIONS</h2>
-
-            <div className="space-y-4">
-              <div className="border-4 border-foreground p-4 flex items-center justify-between">
-                <div>
-                  <p className="font-black">LLM / AI FEATURES</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Task generation and thread summarization
-                  </p>
-                </div>
-                <span className="px-3 py-1 border-2 border-foreground text-xs font-black">
-                  CONFIGURED
-                </span>
-              </div>
-
-              <div className="border-4 border-foreground p-4 flex items-center justify-between opacity-50">
-                <div>
-                  <p className="font-black">EMAIL NOTIFICATIONS</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    SMTP / email service integration
-                  </p>
-                </div>
-                <span className="px-3 py-1 border-2 border-muted-foreground text-xs font-black text-muted-foreground">
-                  NOT SET UP
-                </span>
-              </div>
-
-              <div className="border-4 border-foreground p-4 flex items-center justify-between opacity-50">
-                <div>
-                  <p className="font-black">FILE STORAGE</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    S3 / file upload integration
-                  </p>
-                </div>
-                <span className="px-3 py-1 border-2 border-muted-foreground text-xs font-black text-muted-foreground">
-                  NOT SET UP
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

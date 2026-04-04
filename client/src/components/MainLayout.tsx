@@ -2,80 +2,96 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useState } from "react";
-import { Menu, X, Bell, Search } from "lucide-react";
+import {
+  LayoutDashboard,
+  CheckSquare,
+  Hash,
+  CalendarDays,
+  Users,
+  Puzzle,
+  Search,
+  Settings,
+  Bell,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+} from "lucide-react";
 
 interface MainLayoutProps {
   children: React.ReactNode;
 }
 
+const NAV_ITEMS = [
+  { label: "Dashboard",  path: "/dashboard", icon: LayoutDashboard },
+  { label: "Tasks",      path: "/tasks",     icon: CheckSquare },
+  { label: "Channels",   path: "/channels",  icon: Hash },
+  { label: "Planner",    path: "/planner",   icon: CalendarDays },
+  { label: "Team",       path: "/team",      icon: Users },
+  { label: "Addons",     path: "/addons",    icon: Puzzle },
+  { label: "Search",     path: "/search",    icon: Search },
+  { label: "Settings",   path: "/settings",  icon: Settings },
+];
+
 function NotificationDropdown({ onClose }: { onClose: () => void }) {
   const { data: notifications = [] } = trpc.notification.list.useQuery({ limit: 10 });
-  const markAsReadMutation = trpc.notification.markAsRead.useMutation({
-    onSuccess: () => {
-      // Refetch will happen via invalidation
-    },
-  });
+  const markAsReadMutation = trpc.notification.markAsRead.useMutation();
   const markAllReadMutation = trpc.notification.markAllRead.useMutation();
 
   return (
-    <div className="absolute right-0 top-full mt-2 w-80 border-4 border-foreground bg-background z-50 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-      <div className="flex items-center justify-between p-4 border-b-4 border-foreground">
-        <p className="font-black text-sm">NOTIFICATIONS</p>
+    <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-border bg-popover shadow-lg z-50 overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <p className="text-sm font-semibold">Notifications</p>
         <div className="flex items-center gap-2">
           {notifications.some((n) => !n.isRead) && (
             <button
               onClick={() => markAllReadMutation.mutate()}
-              className="text-xs font-bold hover:underline"
+              className="text-xs text-primary hover:underline font-medium"
             >
-              ALL READ
+              Mark all read
             </button>
           )}
-          <button onClick={onClose}>
-            <X size={16} />
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+            <X size={14} />
           </button>
         </div>
       </div>
 
-      <div className="max-h-80 overflow-y-auto">
+      <div className="max-h-72 overflow-y-auto divide-y divide-border">
         {notifications.length === 0 ? (
-          <p className="p-4 text-sm font-bold text-muted-foreground text-center">No notifications</p>
+          <p className="px-4 py-8 text-sm text-muted-foreground text-center">No notifications</p>
         ) : (
           notifications.map((notif) => (
             <div
               key={notif.id}
-              className={`p-4 border-b-2 border-foreground/20 ${!notif.isRead ? "bg-muted" : ""}`}
+              className={`px-4 py-3 flex items-start justify-between gap-3 ${!notif.isRead ? "bg-accent/40" : ""}`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    {!notif.isRead && <span className="w-1.5 h-1.5 bg-foreground rounded-full flex-shrink-0" />}
-                    <p className="font-bold text-xs truncate">{notif.title}</p>
-                  </div>
-                  {notif.content && (
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{notif.content}</p>
-                  )}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  {!notif.isRead && <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
+                  <p className="text-sm font-medium truncate">{notif.title}</p>
                 </div>
-                {!notif.isRead && (
-                  <button
-                    onClick={() => markAsReadMutation.mutate({ notificationId: notif.id })}
-                    className="text-xs font-bold hover:underline flex-shrink-0"
-                  >
-                    ✓
-                  </button>
+                {notif.content && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">{notif.content}</p>
                 )}
               </div>
+              {!notif.isRead && (
+                <button
+                  onClick={() => markAsReadMutation.mutate({ notificationId: notif.id })}
+                  className="text-xs text-muted-foreground hover:text-foreground flex-shrink-0"
+                >
+                  ✓
+                </button>
+              )}
             </div>
           ))
         )}
       </div>
 
-      <div className="p-3 border-t-4 border-foreground">
-        <a
-          href="/settings"
-          className="text-xs font-black hover:underline block text-center"
-          onClick={onClose}
-        >
-          VIEW ALL IN SETTINGS →
+      <div className="px-4 py-2 border-t border-border">
+        <a href="/settings" className="text-xs text-primary hover:underline" onClick={onClose}>
+          View all in settings →
         </a>
       </div>
     </div>
@@ -85,127 +101,137 @@ function NotificationDropdown({ onClose }: { onClose: () => void }) {
 export default function MainLayout({ children }: MainLayoutProps) {
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
   const { data: unreadNotifications = [] } = trpc.notification.unread.useQuery(undefined, {
-    refetchInterval: 30000, // Poll every 30s
+    refetchInterval: 30000,
   });
-
-  const navItems = [
-    { label: "DASHBOARD", path: "/dashboard" },
-    { label: "TASKS", path: "/tasks" },
-    { label: "CHANNELS", path: "/channels" },
-    { label: "PLANNER", path: "/planner" },
-    { label: "TEAM", path: "/team" },
-    { label: "ADDONS", path: "/addons" },
-    { label: "SEARCH", path: "/search" },
-    { label: "SETTINGS", path: "/settings" },
-  ];
 
   const isActive = (path: string) => location === path;
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Sidebar */}
+      {/* ── Sidebar ────────────────────────────────────── */}
       <aside
         className={`${
-          sidebarOpen ? "w-64" : "w-0"
-        } border-r-4 border-foreground bg-background transition-all duration-300 overflow-hidden flex flex-col flex-shrink-0`}
+          collapsed ? "w-16" : "w-60"
+        } flex flex-col flex-shrink-0 border-r border-border bg-sidebar transition-all duration-200`}
       >
-        <div className="p-8 border-b-4 border-foreground">
-          <h1 className="text-3xl font-black tracking-tighter">WM</h1>
-          <p className="text-xs font-bold mt-2 tracking-wider">WORKMANAGER</p>
+        {/* Brand */}
+        <div className={`h-14 flex items-center border-b border-border flex-shrink-0 ${collapsed ? "justify-center px-0" : "px-4 gap-2"}`}>
+          {!collapsed && (
+            <>
+              <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center flex-shrink-0">
+                <LayoutDashboard className="w-3.5 h-3.5 text-primary-foreground" />
+              </div>
+              <span className="text-sm font-semibold tracking-tight truncate">WorkManager</span>
+            </>
+          )}
+          {collapsed && (
+            <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
+              <LayoutDashboard className="w-3.5 h-3.5 text-primary-foreground" />
+            </div>
+          )}
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-6 space-y-1">
-          {navItems.map((item) => (
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+          {NAV_ITEMS.map(({ label, path, icon: Icon }) => (
             <button
-              key={item.path}
-              onClick={() => setLocation(item.path)}
-              className={`w-full text-left px-4 py-3 font-bold text-sm tracking-wide transition-colors ${
-                isActive(item.path)
-                  ? "bg-foreground text-background border-l-4 border-foreground"
-                  : "hover:bg-muted border-l-4 border-transparent"
-              }`}
+              key={path}
+              onClick={() => setLocation(path)}
+              title={collapsed ? label : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                isActive(path)
+                  ? "bg-accent text-accent-foreground"
+                  : "text-sidebar-foreground/70 hover:bg-accent/60 hover:text-foreground"
+              } ${collapsed ? "justify-center" : ""}`}
             >
-              {item.label}
+              <Icon className={`flex-shrink-0 ${isActive(path) ? "text-primary" : ""}`} size={16} />
+              {!collapsed && <span>{label}</span>}
             </button>
           ))}
         </nav>
 
-        <div className="p-6 border-t-4 border-foreground space-y-3">
-          <div className="text-xs font-bold">
-            <p className="text-muted-foreground">LOGGED IN AS</p>
-            <p className="truncate">{user?.name || user?.email}</p>
-          </div>
-          <button
-            onClick={() => logout()}
-            className="w-full px-4 py-2 bg-foreground text-background font-bold text-sm hover:bg-background hover:text-foreground border-2 border-foreground transition-colors"
-          >
-            LOGOUT
-          </button>
+        {/* User Footer */}
+        <div className={`p-2 border-t border-border flex-shrink-0`}>
+          {!collapsed ? (
+            <div className="flex items-center gap-2 px-2 py-2 rounded-md hover:bg-accent/60 transition-colors group">
+              <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0 text-primary text-xs font-semibold">
+                {user?.name?.charAt(0).toUpperCase() || "?"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium truncate">{user?.name || user?.email}</p>
+                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+              </div>
+              <button
+                onClick={() => logout()}
+                title="Sign out"
+                className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-all"
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => logout()}
+              title="Sign out"
+              className="w-full flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors"
+            >
+              <LogOut size={16} />
+            </button>
+          )}
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* ── Main Content ───────────────────────────────── */}
       <main className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="border-b-4 border-foreground bg-background px-8 py-4 flex items-center justify-between flex-shrink-0">
+        <header className="h-14 border-b border-border bg-background/95 backdrop-blur px-4 flex items-center justify-between flex-shrink-0 sticky top-0 z-30">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 hover:bg-muted transition-colors"
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
 
-          <div className="flex items-center gap-4">
-            {/* Search button */}
+          <div className="flex items-center gap-1">
+            {/* Search */}
             <button
               onClick={() => setLocation("/search")}
-              className="p-2 hover:bg-muted transition-colors"
+              className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               title="Search"
             >
-              <Search size={20} />
+              <Search size={17} />
             </button>
 
-            {/* Notification Bell */}
+            {/* Notifications */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 hover:bg-muted transition-colors relative"
+                className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors relative"
                 title="Notifications"
               >
-                <Bell size={20} />
+                <Bell size={17} />
                 {unreadNotifications.length > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-foreground text-background text-xs font-black w-4 h-4 flex items-center justify-center">
-                    {unreadNotifications.length > 9 ? "9+" : unreadNotifications.length}
-                  </span>
+                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary" />
                 )}
               </button>
-
               {showNotifications && (
                 <NotificationDropdown onClose={() => setShowNotifications(false)} />
               )}
             </div>
-
-            <div className="text-right">
-              <p className="text-xs font-bold text-muted-foreground">WORKSPACE</p>
-              <p className="text-lg font-black tracking-tight">WORKMANAGER</p>
-            </div>
           </div>
         </header>
 
-        {/* Page Content */}
-        <div className="flex-1 overflow-auto bg-background">{children}</div>
+        {/* Page */}
+        <div className="flex-1 overflow-auto">{children}</div>
       </main>
 
-      {/* Overlay to close notifications */}
       {showNotifications && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setShowNotifications(false)}
-        />
+        <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />
       )}
     </div>
   );

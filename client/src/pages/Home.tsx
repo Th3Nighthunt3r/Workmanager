@@ -1,5 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { CheckCircle2, LayoutDashboard, MessageSquare, CalendarDays } from "lucide-react";
+
+const FEATURES = [
+  { icon: LayoutDashboard, label: "Kanban task board", desc: "Drag-and-drop tasks across status columns" },
+  { icon: MessageSquare, label: "Team channels", desc: "Real-time messaging within your workspace" },
+  { icon: CalendarDays, label: "Planner pages", desc: "Collaborative notes and planning documents" },
+  { icon: CheckCircle2, label: "AI task generation", desc: "Generate and summarise tasks with LLM assistance" },
+];
 
 export default function Home() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -33,80 +41,153 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b-4 border-foreground px-12 py-8">
-        <h1 className="text-5xl font-black tracking-tighter">WORKMANAGER</h1>
-        <p className="text-sm font-bold mt-2 tracking-widest text-muted-foreground">UNIFIED WORK MANAGEMENT</p>
-      </header>
-
-      <main className="flex-1 flex items-center justify-center px-12 py-16">
-        <div className="w-full max-w-6xl grid grid-cols-2 gap-16 items-center">
-          {/* Left — pitch */}
-          <div className="space-y-8">
-            <h2 className="text-7xl font-black tracking-tighter leading-none">
-              TASK TRACKING<br />TEAM CHAT<br />FLEXIBLE PLANNING
-            </h2>
-            <p className="text-lg font-bold text-muted-foreground max-w-md">
-              A brutalist work management platform combining task boards, team channels, and planner pages.
-            </p>
-            <div className="grid grid-cols-2 gap-4">
-              {["Kanban board", "Team channels", "Planner pages", "AI task generation", "Global search", "Role management"].map((feat) => (
-                <div key={feat} className="flex items-center gap-3">
-                  <span className="w-3 h-3 border-2 border-foreground bg-foreground flex-shrink-0" />
-                  <p className="font-bold text-sm">{feat}</p>
-                </div>
-              ))}
+    <div className="min-h-screen flex bg-background">
+      {/* ── Left Panel ─────────────────────────────────── */}
+      <div
+        className="hidden lg:flex flex-col justify-between w-[52%] p-12 text-white"
+        style={{ background: "linear-gradient(145deg, oklch(0.12 0.03 265) 0%, oklch(0.17 0.06 280) 60%, oklch(0.14 0.04 255) 100%)" }}
+      >
+        {/* Logo */}
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <LayoutDashboard className="w-4 h-4 text-white/90" />
             </div>
-          </div>
-
-          {/* Right — auth form */}
-          <div className="border-4 border-foreground">
-            <div className="flex border-b-4 border-foreground">
-              {(["login", "register"] as const).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={`flex-1 py-4 font-black text-sm tracking-wide transition-colors ${
-                    mode === m ? "bg-foreground text-background" : "hover:bg-muted"
-                  }`}
-                >
-                  {m === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-8 space-y-5">
-              {mode === "register" && (
-                <div>
-                  <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">FULL NAME</label>
-                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="input-brutalist" autoFocus />
-                </div>
-              )}
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">EMAIL</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input-brutalist" autoFocus={mode === "login"} />
-              </div>
-              <div>
-                <label className="text-xs font-black tracking-wider text-muted-foreground block mb-1">PASSWORD</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="input-brutalist" />
-              </div>
-              <button type="submit" disabled={loading} className="w-full btn-brutalist py-4 text-base">
-                {loading ? "LOADING..." : mode === "login" ? "SIGN IN →" : "CREATE ACCOUNT →"}
-              </button>
-              <p className="text-xs text-muted-foreground text-center font-bold">
-                {mode === "login" ? "No account? " : "Have an account? "}
-                <button type="button" onClick={() => setMode(mode === "login" ? "register" : "login")} className="underline hover:no-underline">
-                  {mode === "login" ? "Create one" : "Sign in"}
-                </button>
-              </p>
-            </form>
+            <span className="text-lg font-semibold tracking-tight">WorkManager</span>
           </div>
         </div>
-      </main>
 
-      <footer className="border-t-4 border-foreground px-12 py-8 text-xs font-bold text-muted-foreground tracking-widest">
-        <p>© 2026 WORKMANAGER. BUILT WITH UNCOMPROMISING CLARITY.</p>
-      </footer>
+        {/* Headline */}
+        <div className="space-y-8">
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight leading-snug text-white mb-4">
+              One workspace for<br />your entire team.
+            </h1>
+            <p className="text-white/60 text-sm leading-relaxed max-w-sm">
+              Tasks, channels, and planning pages — unified in a single, fast, and focused platform.
+            </p>
+          </div>
+
+          {/* Feature list */}
+          <div className="grid grid-cols-1 gap-4">
+            {FEATURES.map(({ icon: Icon, label, desc }) => (
+              <div key={label} className="flex items-start gap-3">
+                <div className="mt-0.5 w-8 h-8 rounded-md bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-4 h-4 text-white/80" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-white/90">{label}</p>
+                  <p className="text-xs text-white/50 mt-0.5">{desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <p className="text-xs text-white/30">© 2026 WorkManager</p>
+      </div>
+
+      {/* ── Right Panel — Auth ──────────────────────────── */}
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
+        {/* Mobile logo */}
+        <div className="flex items-center gap-2 mb-8 lg:hidden">
+          <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
+            <LayoutDashboard className="w-4 h-4 text-primary-foreground" />
+          </div>
+          <span className="text-base font-semibold">WorkManager</span>
+        </div>
+
+        <div className="w-full max-w-sm">
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {mode === "login" ? "Welcome back" : "Create your account"}
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {mode === "login"
+                ? "Sign in to continue to WorkManager"
+                : "Get started for free today"}
+            </p>
+          </div>
+
+          {/* Tab Toggle */}
+          <div className="flex rounded-lg bg-muted p-1 mb-6">
+            {(["login", "register"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${
+                  mode === m
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {m === "login" ? "Sign in" : "Register"}
+              </button>
+            ))}
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "register" && (
+              <div>
+                <label className="block text-sm font-medium mb-1.5">Full name</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  className="input-modern"
+                  autoFocus
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="input-modern"
+                autoFocus={mode === "login"}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="input-modern"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full btn-primary py-2.5 text-sm mt-2"
+            >
+              {loading
+                ? "Please wait…"
+                : mode === "login"
+                ? "Sign in"
+                : "Create account"}
+            </button>
+          </form>
+
+          <p className="text-xs text-muted-foreground text-center mt-6">
+            {mode === "login" ? "No account? " : "Already have an account? "}
+            <button
+              type="button"
+              onClick={() => setMode(mode === "login" ? "register" : "login")}
+              className="text-primary hover:underline font-medium"
+            >
+              {mode === "login" ? "Create one" : "Sign in"}
+            </button>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

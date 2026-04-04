@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { Search as SearchIcon, FileText, CheckSquare, MessageSquare } from "lucide-react";
+import { Search as SearchIcon, FileText, CheckSquare, MessageSquare, ArrowRight } from "lucide-react";
 import { useLocation } from "wouter";
 
 type ResultType = "task" | "page" | "message";
@@ -14,21 +14,24 @@ interface SearchResult {
   path: string;
 }
 
+const TYPE_META: Record<ResultType, { icon: React.ElementType; label: string; badge: string }> = {
+  task:    { icon: CheckSquare,   label: "Task",    badge: "badge-primary" },
+  page:    { icon: FileText,      label: "Page",    badge: "badge-muted" },
+  message: { icon: MessageSquare, label: "Message", badge: "badge-muted" },
+};
+
 export default function Search() {
   const [query, setQuery] = useState("");
   const [filterType, setFilterType] = useState<ResultType | "all">("all");
   const [, setLocation] = useLocation();
 
   const { data: teams = [] } = trpc.team.list.useQuery();
-
-  // Fetch all data from all teams for search
   const allTeamIds = teams.map((t) => t.id);
 
   const taskQueries = allTeamIds.map((teamId) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
     trpc.task.list.useQuery({ teamId }, { enabled: allTeamIds.length > 0 })
   );
-
   const pageQueries = allTeamIds.map((teamId) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
     trpc.page.list.useQuery({ teamId }, { enabled: allTeamIds.length > 0 })
@@ -36,50 +39,33 @@ export default function Search() {
 
   const results = useMemo<SearchResult[]>(() => {
     if (!query.trim() || query.length < 2) return [];
-
     const q = query.toLowerCase();
     const matches: SearchResult[] = [];
 
-    // Search tasks
     if (filterType === "all" || filterType === "task") {
-      taskQueries.forEach((queryResult, idx) => {
+      taskQueries.forEach((qr, idx) => {
         const team = teams[idx];
-        (queryResult.data || []).forEach((task) => {
-          if (
-            task.title.toLowerCase().includes(q) ||
-            task.description?.toLowerCase().includes(q)
-          ) {
+        (qr.data || []).forEach((task) => {
+          if (task.title.toLowerCase().includes(q) || task.description?.toLowerCase().includes(q)) {
             matches.push({
-              id: task.id,
-              type: "task",
-              title: task.title,
-              subtitle: task.description || `${task.priority.toUpperCase()} · ${task.status.replace("_", " ").toUpperCase()}`,
-              teamName: team?.name,
-              path: "/tasks",
+              id: task.id, type: "task", title: task.title,
+              subtitle: task.description || `${task.priority} · ${task.status.replace("_", " ")}`,
+              teamName: team?.name, path: "/tasks",
             });
           }
         });
       });
     }
 
-    // Search pages
     if (filterType === "all" || filterType === "page") {
-      pageQueries.forEach((queryResult, idx) => {
+      pageQueries.forEach((qr, idx) => {
         const team = teams[idx];
-        (queryResult.data || []).forEach((page) => {
-          if (
-            page.title.toLowerCase().includes(q) ||
-            page.content?.toLowerCase().includes(q)
-          ) {
+        (qr.data || []).forEach((page) => {
+          if (page.title.toLowerCase().includes(q) || page.content?.toLowerCase().includes(q)) {
             matches.push({
-              id: page.id,
-              type: "page",
-              title: page.title,
-              subtitle: page.content
-                ? page.content.substring(0, 100) + (page.content.length > 100 ? "..." : "")
-                : undefined,
-              teamName: team?.name,
-              path: "/planner",
+              id: page.id, type: "page", title: page.title,
+              subtitle: page.content ? page.content.substring(0, 100) + (page.content.length > 100 ? "…" : "") : undefined,
+              teamName: team?.name, path: "/planner",
             });
           }
         });
@@ -89,110 +75,99 @@ export default function Search() {
     return matches;
   }, [query, filterType, taskQueries, pageQueries, teams]);
 
-  const typeIcon = (type: ResultType) => {
-    if (type === "task") return <CheckSquare size={18} />;
-    if (type === "page") return <FileText size={18} />;
-    return <MessageSquare size={18} />;
-  };
-
-  const typeLabel = (type: ResultType) => {
-    if (type === "task") return "TASK";
-    if (type === "page") return "PAGE";
-    return "MESSAGE";
-  };
-
   const isLoading = taskQueries.some((q) => q.isLoading) || pageQueries.some((q) => q.isLoading);
 
   return (
-    <div className="p-12 max-w-4xl mx-auto">
-      <h1 className="text-7xl font-black tracking-tighter mb-12">SEARCH</h1>
+    <div className="p-8 max-w-2xl mx-auto">
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">Search</h1>
+        <p className="text-sm text-muted-foreground mt-1">Search across tasks, pages, and more</p>
+      </div>
 
-      {/* Search Input */}
-      <div className="relative mb-6">
-        <SearchIcon size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      {/* Search input */}
+      <div className="relative mb-5">
+        <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search tasks, pages..."
-          className="input-brutalist pl-12 text-lg"
+          placeholder="Search tasks, pages…"
+          className="input-modern pl-9 text-sm"
           autoFocus
         />
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 mb-8">
+      {/* Filter chips */}
+      <div className="flex gap-2 mb-6">
         {(["all", "task", "page"] as const).map((type) => (
           <button
             key={type}
             onClick={() => setFilterType(type)}
-            className={`px-4 py-2 font-bold text-sm border-2 border-foreground transition-colors ${
-              filterType === type ? "bg-foreground text-background" : "hover:bg-muted"
+            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              filterType === type
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            {type === "all" ? "ALL" : typeLabel(type as ResultType)}
+            {type === "all" ? "All" : TYPE_META[type as ResultType].label + "s"}
           </button>
         ))}
       </div>
 
       {/* Results */}
       {query.length < 2 ? (
-        <div className="border-4 border-foreground p-12 text-center">
-          <SearchIcon size={32} className="mx-auto mb-4 text-muted-foreground" />
-          <p className="font-bold text-muted-foreground">
-            Type at least 2 characters to search across tasks and pages
-          </p>
+        <div className="bg-card border border-border rounded-lg p-12 text-center shadow-sm">
+          <SearchIcon className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm font-medium">Start searching</p>
+          <p className="text-xs text-muted-foreground mt-1">Type at least 2 characters to search</p>
         </div>
       ) : isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="border-4 border-foreground p-4 animate-pulse">
-              <div className="h-4 bg-muted w-2/3 mb-2" />
-              <div className="h-3 bg-muted w-1/3" />
+            <div key={i} className="bg-card border border-border rounded-lg p-4 animate-pulse">
+              <div className="h-3.5 bg-muted rounded w-2/3 mb-2" />
+              <div className="h-3 bg-muted rounded w-1/3" />
             </div>
           ))}
         </div>
       ) : results.length === 0 ? (
-        <div className="border-4 border-foreground p-12 text-center">
-          <p className="font-bold text-muted-foreground">
-            No results found for "{query}"
-          </p>
+        <div className="bg-card border border-border rounded-lg p-10 text-center shadow-sm">
+          <p className="text-sm font-medium">No results found</p>
+          <p className="text-xs text-muted-foreground mt-1">No matches for "{query}"</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          <p className="text-sm font-bold text-muted-foreground mb-4">
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground mb-3">
             {results.length} result{results.length !== 1 ? "s" : ""} for "{query}"
           </p>
-          {results.map((result, idx) => (
-            <div
-              key={`${result.type}-${result.id}-${idx}`}
-              onClick={() => setLocation(result.path)}
-              className="border-4 border-foreground p-5 cursor-pointer hover:bg-muted transition-colors group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0 mt-0.5">{typeIcon(result.type)}</div>
+          {results.map((result, idx) => {
+            const meta = TYPE_META[result.type];
+            const Icon = meta.icon;
+            return (
+              <div
+                key={`${result.type}-${result.id}-${idx}`}
+                onClick={() => setLocation(result.path)}
+                className="bg-card border border-border rounded-lg px-4 py-3.5 cursor-pointer hover:border-primary/40 hover:shadow-sm transition-all group flex items-center gap-3"
+              >
+                <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-4 h-4 text-muted-foreground" />
+                </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="text-xs font-black tracking-wider text-muted-foreground">
-                      {typeLabel(result.type)}
-                    </span>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className={`badge ${meta.badge} text-xs`}>{meta.label}</span>
                     {result.teamName && (
-                      <span className="text-xs font-bold text-muted-foreground">
-                        in {result.teamName}
-                      </span>
+                      <span className="text-xs text-muted-foreground">in {result.teamName}</span>
                     )}
                   </div>
-                  <p className="font-black text-sm group-hover:underline">{result.title}</p>
+                  <p className="text-sm font-medium group-hover:text-primary transition-colors truncate">{result.title}</p>
                   {result.subtitle && (
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{result.subtitle}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{result.subtitle}</p>
                   )}
                 </div>
-                <span className="text-xs font-black text-muted-foreground flex-shrink-0">
-                  GO →
-                </span>
+                <ArrowRight className="w-4 h-4 text-muted-foreground flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

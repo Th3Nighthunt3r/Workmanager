@@ -1,13 +1,19 @@
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
-import { CheckSquare, Clock, AlertCircle } from "lucide-react";
+import { CheckSquare, Clock, AlertTriangle, AlertCircle, ArrowRight } from "lucide-react";
 
-const PRIORITY_COLORS: Record<string, string> = {
-  low: "text-muted-foreground",
-  medium: "text-foreground",
-  high: "font-black",
-  urgent: "text-destructive font-black",
+const PRIORITY_BADGE: Record<string, string> = {
+  low:    "badge-muted",
+  medium: "badge-primary",
+  high:   "badge-warning",
+  urgent: "badge-danger",
+};
+
+const STATUS_BADGE: Record<string, string> = {
+  todo:        "badge-muted",
+  in_progress: "badge-primary",
+  done:        "badge-success",
 };
 
 export default function Dashboard() {
@@ -16,190 +22,169 @@ export default function Dashboard() {
   const { data: tasks = [] } = trpc.task.assigned.useQuery();
   const { data: teams = [] } = trpc.team.list.useQuery();
 
-  // Get activity for first team
   const firstTeamId = teams[0]?.id;
   const { data: activity = [] } = trpc.activity.list.useQuery(
     { teamId: firstTeamId!, limit: 10 },
     { enabled: !!firstTeamId }
   );
 
-  const todoTasks = tasks.filter((t) => t.status === "todo");
+  const todoTasks       = tasks.filter((t) => t.status === "todo");
   const inProgressTasks = tasks.filter((t) => t.status === "in_progress");
-  const urgentTasks = tasks.filter((t) => t.priority === "urgent" || t.priority === "high");
-
-  const overdueTasks = tasks.filter((t) => {
+  const urgentTasks     = tasks.filter((t) => t.priority === "urgent" || t.priority === "high");
+  const overdueTasks    = tasks.filter((t) => {
     if (!t.dueDate || t.status === "done") return false;
     return new Date(t.dueDate) < new Date();
   });
 
+  const stats = [
+    { label: "Assigned",    value: tasks.length,          sub: "total tasks",    icon: CheckSquare, color: "text-primary",     bg: "bg-primary/8" },
+    { label: "In progress", value: inProgressTasks.length, sub: "active now",    icon: Clock,        color: "text-amber-500",   bg: "bg-amber-500/8" },
+    { label: "High priority", value: urgentTasks.length,  sub: "need attention", icon: AlertTriangle,color: "text-orange-500",  bg: "bg-orange-500/8" },
+    { label: "Overdue",     value: overdueTasks.length,   sub: "past due date",  icon: AlertCircle,  color: "text-destructive", bg: "bg-destructive/8" },
+  ];
+
   return (
-    <div className="p-12 max-w-7xl mx-auto">
-      <div className="mb-12">
-        <h1 className="text-7xl font-black tracking-tighter">DASHBOARD</h1>
-        <p className="text-lg font-bold text-muted-foreground mt-2">
+    <div className="p-8 max-w-7xl mx-auto">
+      {/* Page header */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           Welcome back, {user?.name || user?.email}
         </p>
       </div>
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-4 gap-6 mb-12">
-        <div className="border-4 border-foreground p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <CheckSquare size={20} />
-            <p className="text-xs font-black tracking-wider text-muted-foreground">ASSIGNED</p>
-          </div>
-          <p className="text-5xl font-black">{tasks.length}</p>
-          <p className="text-xs font-bold text-muted-foreground mt-1">total tasks</p>
-        </div>
-
-        <div className="border-4 border-foreground p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <Clock size={20} />
-            <p className="text-xs font-black tracking-wider text-muted-foreground">IN PROGRESS</p>
-          </div>
-          <p className="text-5xl font-black">{inProgressTasks.length}</p>
-          <p className="text-xs font-bold text-muted-foreground mt-1">active now</p>
-        </div>
-
-        <div className="border-4 border-foreground p-6">
-          <div className="flex items-center gap-3 mb-2">
-            <AlertCircle size={20} />
-            <p className="text-xs font-black tracking-wider text-muted-foreground">HIGH PRIORITY</p>
-          </div>
-          <p className="text-5xl font-black">{urgentTasks.length}</p>
-          <p className="text-xs font-bold text-muted-foreground mt-1">need attention</p>
-        </div>
-
-        <div
-          className={`border-4 p-6 ${
-            overdueTasks.length > 0 ? "border-destructive" : "border-foreground"
-          }`}
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <AlertCircle size={20} className={overdueTasks.length > 0 ? "text-destructive" : ""} />
-            <p className={`text-xs font-black tracking-wider ${overdueTasks.length > 0 ? "text-destructive" : "text-muted-foreground"}`}>
-              OVERDUE
+      {/* ── Stat Cards ─────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {stats.map(({ label, value, sub, icon: Icon, color, bg }) => (
+          <div key={label} className="bg-card border border-border rounded-lg p-5 shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-medium text-muted-foreground">{label}</p>
+              <div className={`w-8 h-8 rounded-md ${bg} flex items-center justify-center`}>
+                <Icon className={`w-4 h-4 ${color}`} />
+              </div>
+            </div>
+            <p className={`text-3xl font-bold tracking-tight ${value > 0 && label === "Overdue" ? "text-destructive" : ""}`}>
+              {value}
             </p>
+            <p className="text-xs text-muted-foreground mt-1">{sub}</p>
           </div>
-          <p className={`text-5xl font-black ${overdueTasks.length > 0 ? "text-destructive" : ""}`}>
-            {overdueTasks.length}
-          </p>
-          <p className="text-xs font-bold text-muted-foreground mt-1">past due date</p>
-        </div>
+        ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-12">
-        {/* My Tasks */}
-        <div>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-3xl font-black">MY TASKS</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* ── My Tasks ─────────────────────────────────── */}
+        <div className="bg-card border border-border rounded-lg shadow-sm">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <h2 className="text-sm font-semibold">My Tasks</h2>
             <button
               onClick={() => setLocation("/tasks")}
-              className="text-sm font-bold hover:underline"
+              className="flex items-center gap-1 text-xs text-primary hover:underline font-medium"
             >
-              VIEW ALL →
+              View all <ArrowRight size={12} />
             </button>
           </div>
 
-          {tasks.length === 0 ? (
-            <div className="border-4 border-foreground p-8 text-center">
-              <p className="font-bold text-muted-foreground">No tasks assigned to you</p>
-              <button
-                onClick={() => setLocation("/tasks")}
-                className="mt-4 text-sm font-black hover:underline"
-              >
-                GO TO TASK BOARD →
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {[...inProgressTasks, ...todoTasks].slice(0, 6).map((task) => (
+          <div className="divide-y divide-border">
+            {tasks.length === 0 ? (
+              <div className="px-5 py-10 text-center">
+                <p className="text-sm text-muted-foreground">No tasks assigned to you</p>
+                <button
+                  onClick={() => setLocation("/tasks")}
+                  className="mt-3 text-xs text-primary hover:underline font-medium"
+                >
+                  Go to task board →
+                </button>
+              </div>
+            ) : (
+              [...inProgressTasks, ...todoTasks].slice(0, 6).map((task) => (
                 <div
                   key={task.id}
                   onClick={() => setLocation("/tasks")}
-                  className="border-4 border-foreground p-4 cursor-pointer hover:bg-muted transition-colors"
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-muted/50 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm truncate">{task.title}</p>
-                      {task.dueDate && (
-                        <p className={`text-xs mt-1 font-bold ${
-                          new Date(task.dueDate) < new Date() ? "text-destructive" : "text-muted-foreground"
-                        }`}>
-                          Due {new Date(task.dueDate).toLocaleDateString()}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className={`text-xs font-black ${PRIORITY_COLORS[task.priority]}`}>
-                        {task.priority.toUpperCase()}
-                      </span>
-                      <span className="text-xs px-2 py-0.5 border-2 border-foreground font-bold">
-                        {task.status.replace("_", " ").toUpperCase()}
-                      </span>
-                    </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{task.title}</p>
+                    {task.dueDate && (
+                      <p className={`text-xs mt-0.5 ${
+                        new Date(task.dueDate) < new Date() ? "text-destructive" : "text-muted-foreground"
+                      }`}>
+                        Due {new Date(task.dueDate).toLocaleDateString()}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className={`badge ${PRIORITY_BADGE[task.priority]}`}>
+                      {task.priority}
+                    </span>
+                    <span className={`badge ${STATUS_BADGE[task.status]}`}>
+                      {task.status.replace("_", " ")}
+                    </span>
                   </div>
                 </div>
-              ))}
-              {tasks.length > 6 && (
+              ))
+            )}
+            {tasks.length > 6 && (
+              <div className="px-5 py-3 text-center">
                 <button
                   onClick={() => setLocation("/tasks")}
-                  className="w-full p-3 border-2 border-dashed border-muted-foreground font-bold text-sm text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                 >
                   +{tasks.length - 6} more tasks
                 </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Activity */}
-        <div>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-3xl font-black">RECENT ACTIVITY</h2>
-            {teams.length > 1 && (
-              <select className="text-sm font-bold border-2 border-foreground px-2 py-1 bg-background">
-                {teams.map((t) => (
-                  <option key={t.id}>{t.name}</option>
-                ))}
-              </select>
+              </div>
             )}
           </div>
+        </div>
 
-          {activity.length === 0 ? (
-            <div className="border-4 border-foreground p-8 text-center">
-              <p className="font-bold text-muted-foreground">
-                {teams.length === 0
-                  ? "Create a team to see activity"
-                  : "No recent activity yet"}
-              </p>
+        {/* ── Recent Activity ───────────────────────────── */}
+        <div className="space-y-6">
+          <div className="bg-card border border-border rounded-lg shadow-sm">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+              <h2 className="text-sm font-semibold">Recent Activity</h2>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {activity.map((item: any) => (
-                <div key={item.id} className="border-l-4 border-muted-foreground pl-4 py-2">
-                  <p className="text-sm font-bold">{item.action}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {new Date(item.createdAt).toLocaleString()}
+            <div className="divide-y divide-border">
+              {activity.length === 0 ? (
+                <div className="px-5 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {teams.length === 0 ? "Create a team to see activity" : "No recent activity yet"}
                   </p>
                 </div>
-              ))}
+              ) : (
+                activity.map((item: any) => (
+                  <div key={item.id} className="flex items-start gap-3 px-5 py-3.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm">{item.action}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {new Date(item.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
-          )}
+          </div>
 
-          {/* Teams quick overview */}
+          {/* Teams */}
           {teams.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-xl font-black mb-4">TEAMS</h3>
-              <div className="space-y-2">
+            <div className="bg-card border border-border rounded-lg shadow-sm">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+                <h2 className="text-sm font-semibold">Teams</h2>
+              </div>
+              <div className="divide-y divide-border">
                 {teams.map((team) => (
-                  <div key={team.id} className="border-4 border-foreground p-4 flex items-center justify-between">
-                    <p className="font-bold">{team.name}</p>
+                  <div key={team.id} className="flex items-center justify-between px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center text-primary text-xs font-semibold">
+                        {team.name.charAt(0).toUpperCase()}
+                      </div>
+                      <p className="text-sm font-medium">{team.name}</p>
+                    </div>
                     <button
                       onClick={() => setLocation("/team")}
-                      className="text-xs font-black hover:underline"
+                      className="text-xs text-primary hover:underline font-medium"
                     >
-                      MANAGE →
+                      Manage →
                     </button>
                   </div>
                 ))}
