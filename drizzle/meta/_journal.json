@@ -15,6 +15,13 @@
       "when": 1775238663078,
       "tag": "0001_milky_the_initiative",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1775301677045,
+      "tag": "0002_silent_random",
+      "breakpoints": true
     }
   ]
 }
